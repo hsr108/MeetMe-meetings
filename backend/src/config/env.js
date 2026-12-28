@@ -26,6 +26,9 @@ export const env = {
   // Optional: without TURN, peers behind strict NATs may fail to connect.
   turnUrls: parseList(process.env.TURN_URL, []),
   turnSecret: process.env.TURN_SECRET,
+  // Optional: Cloudflare's hosted TURN, used instead of TURN_URL when both are set.
+  cloudflareTurnKeyId: process.env.CLOUDFLARE_TURN_KEY_ID,
+  cloudflareTurnToken: process.env.CLOUDFLARE_TURN_TOKEN,
 };
 
 // Fail fast instead of starting a server that cannot authenticate or persist data.

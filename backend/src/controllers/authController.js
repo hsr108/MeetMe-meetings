@@ -76,6 +76,9 @@ const Login = async (req, res) => {
     const target = user ? String(user._id) : username;
     const notWrong = limitGuesses(getClientIp(req, env.trustedProxyHops), target);
     if (!notWrong) {
+      // A browser never sends this header itself, so the count is the right TRUSTED_PROXY_HOPS.
+      const hops = req.headers["x-forwarded-for"]?.split(",").length ?? 0;
+      console.warn(`Login blocked after too many wrong passwords (proxies in front: ${hops})`);
       return res
         .status(httpStatus.TOO_MANY_REQUESTS)
         .json({ message: "Too many failed attempts. Try again in 15 minutes." });

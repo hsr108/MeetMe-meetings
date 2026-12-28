@@ -192,6 +192,12 @@ docker compose up --build
 Open [http://localhost:8080](http://localhost:8080). nginx serves the app and balances between two
 backends that share Redis and MongoDB. To run without Docker, follow the steps below.
 
+### Hosting
+The root `Dockerfile` puts the website and the backend in one container on one address (Render: New >
+Web Service, Language `Docker`). Set `MONGO_URI`, `TOKEN_KEY`, `TRUSTED_PROXY_HOPS` and, for TURN,
+`CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_TOKEN`; see `backend/.env.example`. Run one instance only
+unless `REDIS_URL` is set.
+
 ### 1. Prerequisite Configuration
 Create a `.env` file in the `backend/` directory:
 ```env
