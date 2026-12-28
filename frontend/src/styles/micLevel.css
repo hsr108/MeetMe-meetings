@@ -1,0 +1,17 @@
+.mic-level {
+  display: inline-block;
+  width: 48px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.mic-level > span {
+  display: block;
+  height: 100%;
+  background: #4ade80;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.1s linear;
+}
