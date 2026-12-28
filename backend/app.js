@@ -12,7 +12,11 @@ const start = async () => {
   const server = createServer(app);
   // Waits for Redis: an instance that can't share rooms would split meetings in two.
   const redis = env.redisUrl ? await connectRedis(env.redisUrl) : undefined;
-  connectToSocket(server, { clientOrigins: env.clientOrigins, redis });
+  connectToSocket(server, {
+    clientOrigins: env.clientOrigins,
+    trustedProxyHops: env.trustedProxyHops,
+    redis,
+  });
 
   server.on("error", (err) => {
     const hint = err.code === "EADDRINUSE" ? ` (port ${env.port} is already in use)` : "";

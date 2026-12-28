@@ -1,4 +1,4 @@
-# 🤝 MeetMe — Real-time Video Conferencing & Chat Platform
+# 🤝 MeetMe - Real-time Video Conferencing & Chat Platform
 
 MeetMe is a modern, real-time video conferencing and instant messaging web application. It combines peer-to-peer (P2P) audio/video streaming via **WebRTC** with real-time text chat and meeting orchestration powered by **Socket.io**.
 
@@ -116,7 +116,7 @@ backend/
 ├── src/routes/                  # userRoutes (/users/*), authRoutes (/auth/*)
 ├── src/controllers/             # authController, verifyController, historyController
 ├── src/middleware/requireAuth.js# cookie JWT → req.user (401 otherwise)
-├── src/utils/                   # token (JWT), authCookie (set/clear cookie)
+├── src/utils/                   # token (JWT), authCookie, guessLimiter, clientIp
 ├── src/validators/              # request body validation
 ├── src/models/                  # User, Meeting, CallSession
 ├── src/socket/                  # index (Server), registerSocketHandlers, roomStore (memory),
@@ -164,6 +164,7 @@ The connection between the client app and the server API is established through 
 
 ### 2. User Experience & Flows
 *   **Meeting IDs And Passwords**: Whoever starts a meeting (`/start`) keeps a random ID or types their own (`abc-123-xyz` format) and chooses a password. The server checks both before anyone enters the call, and a link without a running meeting says so. Guests need no account; a name is optional.
+*   **Password Guessing Limits**: After 10 wrong passwords for one account or meeting (or 100 in total) from the same address, further tries are refused until 15 minutes after the first one. New accounts need a password of at least 8 characters. Behind a proxy, set `TRUSTED_PROXY_HOPS` (see `backend/.env.example`).
 *   **Microphone Check**: A small bar shows the real microphone level in the lobby and the call. If a camera or microphone cannot be opened, its button turns off and a message says why.
 *   **Pre-Meeting Lobby (/join or a meeting link)**: Built a lobby page with clean UI showing a live camera preview and control toggles for camera/microphone before entering the meeting.
 *   **Screen Sharing With Voice**: The microphone and the shared screen's sound are mixed into one track, so both reach the others.
@@ -217,8 +218,8 @@ The Vite development server will spin up on [http://localhost:5173](http://local
 
 ### 4. Checks
 ```bash
-cd backend && npm test          # node:test — socket room store/handlers, validators
-cd frontend && npm test         # node:test — peer mesh, meeting codes, prefs
+cd backend && npm test          # node:test - socket room store/handlers, validators
+cd frontend && npm test         # node:test - peer mesh, meeting codes, prefs
 cd frontend && npm run lint && npm run build
 ```
 The Redis tests are skipped unless `REDIS_URL` is set. GitHub Actions runs all of these checks

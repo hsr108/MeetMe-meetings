@@ -17,6 +17,7 @@ const REJECTION_MESSAGES = {
   "wrong-password": "That password is not right for this meeting.",
   "not-started": "This meeting does not exist. Check the code with the person who invited you.",
   "code-in-use": "A meeting with this ID is already running. Choose another ID.",
+  "too-many-attempts": "Too many wrong passwords. Try again in 15 minutes.",
   unavailable: "Could not reach the server. Try again.",
 };
 
