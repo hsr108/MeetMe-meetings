@@ -14,20 +14,23 @@ import { getSocketUser } from "./socketAuth.js";
 //        access = { password, create }; `create` allows starting a meeting
 //   out: user-joined(id, members, namesById) | user-left(id) | signal(fromId, json)
 //        chat-message(text, sender, senderSocketId) | room-full()
-//        join-rejected("wrong-password" | "not-started")
+//        join-rejected("wrong-password" | "not-started" | "too-many-attempts")
 
 const deriveKey = promisify(scrypt);
 // The room id is the salt: the same password must give the same hash for everyone in a room.
 const hashPassword = async (password, roomId) =>
   (await deriveKey(password, roomId, 32)).toString("hex");
 
-// shortcut: slows guessing to one try per second per socket; add per-IP limits before hosting.
+// Slows guessing down further, on top of the limit on wrong passwords (utils/guessLimiter.js).
 const WRONG_PASSWORD_DELAY_MS = 1000;
 const delayWrongPassword = () =>
   new Promise((resolve) => setTimeout(resolve, WRONG_PASSWORD_DELAY_MS));
 
 // Persistence hooks (see callSessionRecorder.js); a no-op by default, e.g. in tests.
 const NO_RECORDER = { onParticipantJoined: () => {}, onSessionEnded: () => {} };
+
+// Limits password guesses for a room (see utils/guessLimiter.js); no limit by default.
+const NO_LIMIT = () => () => {};
 
 const replayChatHistory = (socket, messages) => {
   messages.forEach((message) => {
@@ -36,7 +39,13 @@ const replayChatHistory = (socket, messages) => {
 };
 
 // `store` is a room store from roomStore.js (sync) or redisRoomStore.js (async).
-export const registerSocketHandlers = (io, socket, store, recorder = NO_RECORDER) => {
+export const registerSocketHandlers = (
+  io,
+  socket,
+  store,
+  recorder = NO_RECORDER,
+  limitGuesses = NO_LIMIT
+) => {
   // Runs this socket's events one at a time: with an async store, a quick disconnect could
   // otherwise overtake its own join and leave a ghost member behind.
   let queue = Promise.resolve();
@@ -75,10 +84,15 @@ export const registerSocketHandlers = (io, socket, store, recorder = NO_RECORDER
     if (access?.create === true) return isRunning ? "code-in-use" : null;
     if (!isRunning) return "not-started";
     if (!access) return null;
+    const notWrong = limitGuesses(roomId);
+    if (!notWrong) return "too-many-attempts";
     const isRight =
       isValidMeetingPassword(access.password) &&
       (await store.hasPassword(roomId, await hashPassword(access.password, roomId)));
-    if (isRight) return null;
+    if (isRight) {
+      notWrong();
+      return null;
+    }
     await delayWrongPassword();
     return "wrong-password";
   };
@@ -93,16 +107,23 @@ export const registerSocketHandlers = (io, socket, store, recorder = NO_RECORDER
     if (!isValidMeetingPassword(access?.password)) {
       return socket.emit("join-rejected", "wrong-password");
     }
+    const notWrong = limitGuesses(roomId);
+    if (!notWrong) return socket.emit("join-rejected", "too-many-attempts");
 
     // If an instance doesn't answer in time, keep everyone rather than block the join.
     await removeDeadMembers(roomId).catch((err) =>
       console.error("Checking for dead members failed:", err.message)
     );
     const name = normalizeSender(displayName);
-    const joined = await store.join(roomId, socket.id, name, {
-      passwordHash: await hashPassword(access.password, roomId),
-      create: access.create === true,
-    });
+    let joined;
+    try {
+      joined = await store.join(roomId, socket.id, name, {
+        passwordHash: await hashPassword(access.password, roomId),
+        create: access.create === true,
+      });
+    } finally {
+      if (joined?.rejected !== "wrong-password") notWrong();
+    }
     if (joined.rejected === "room-full") return socket.emit("room-full");
     if (joined.rejected) {
       if (joined.rejected === "wrong-password") await delayWrongPassword();

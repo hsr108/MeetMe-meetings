@@ -19,6 +19,8 @@ export const env = {
   tokenKey: process.env.TOKEN_KEY,
   isProduction: process.env.NODE_ENV === "production",
   clientOrigins: parseList(process.env.CLIENT_ORIGINS, DEFAULT_CLIENT_ORIGINS),
+  // How many proxies of ours sit in front (nginx, the host's load balancer). See utils/clientIp.js.
+  trustedProxyHops: Number(process.env.TRUSTED_PROXY_HOPS) || 0,
   // Optional: without Redis, rooms live in this process's memory (single instance only).
   redisUrl: process.env.REDIS_URL,
   // Optional: without TURN, peers behind strict NATs may fail to connect.

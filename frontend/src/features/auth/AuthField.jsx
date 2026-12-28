@@ -2,7 +2,7 @@ import { useState } from "react";
 
 // Labelled text input styled like the guest page fields.
 // Password fields get an eye button that toggles the text between hidden and visible.
-function AuthField({ id, name, label, type = "text", value, onChange, autoComplete }) {
+function AuthField({ id, name, label, type = "text", value, onChange, autoComplete, minLength }) {
   const isPassword = type === "password";
   const [isVisible, setIsVisible] = useState(false);
   const inputType = isPassword && isVisible ? "text" : type;
@@ -18,6 +18,7 @@ function AuthField({ id, name, label, type = "text", value, onChange, autoComple
           value={value}
           onChange={onChange}
           autoComplete={autoComplete}
+          minLength={minLength}
           className={isPassword ? "has-toggle" : undefined}
         />
         {isPassword && (

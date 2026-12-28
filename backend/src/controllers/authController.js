@@ -1,7 +1,10 @@
 import bcrypt from "bcrypt";
 import httpStatus from "http-status";
+import { env } from "../config/env.js";
 import User from "../models/User.js";
 import { createSecretToken } from "../utils/token.js";
+import { getClientIp } from "../utils/clientIp.js";
+import { createGuessLimiter } from "../utils/guessLimiter.js";
 import { setAuthCookie, clearAuthCookie } from "../utils/authCookie.js";
 import {
   validateLoginInput,
@@ -10,6 +13,7 @@ import {
 } from "../validators/inputValidators.js";
 
 const SALT_ROUNDS = 10;
+const limitGuesses = createGuessLimiter();
 
 // Failure responses keep HTTP 200 + { message } because the frontend reads `success`.
 const fail = (res, message) => res.json({ message });
@@ -67,10 +71,20 @@ const Login = async (req, res) => {
 
     const { username, password } = req.body;
     const user = await findUserByLogin(username);
+
+    // By user id: the same account can be named by username or by email.
+    const target = user ? String(user._id) : username;
+    const notWrong = limitGuesses(getClientIp(req, env.trustedProxyHops), target);
+    if (!notWrong) {
+      return res
+        .status(httpStatus.TOO_MANY_REQUESTS)
+        .json({ message: "Too many failed attempts. Try again in 15 minutes." });
+    }
     if (!user) return fail(res, "No user exists with this username or email");
 
     const passwordMatches = await bcrypt.compare(password, user.password);
     if (!passwordMatches) return fail(res, "Incorrect password or email");
+    notWrong();
 
     return issueSession(res.status(httpStatus.OK), user)
       .json({ message: "User logged in successfully", success: true });

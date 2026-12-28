@@ -13,12 +13,16 @@ test("login requires username and password", () => {
   assert.equal(validateLoginInput(undefined), "All fields are required");
 });
 
-const signup = (overrides) => ({ name: "n", username: "u", email: "a@b.co", password: "p", ...overrides });
+const signup = (overrides) => ({ name: "n", username: "u", email: "a@b.co", password: "12345678", ...overrides });
 
 test("signup rejects missing, non-string and oversized fields", () => {
   assert.equal(validateSignupInput(signup()), null);
   assert.equal(validateSignupInput(signup({ email: undefined })), "All fields are required");
   assert.equal(validateSignupInput(signup({ username: { $gt: "" } })), "All fields are required");
+  assert.equal(
+    validateSignupInput(signup({ password: "1234567" })),
+    "Password must have at least 8 characters"
+  );
   const longPassword = "x".repeat(LIMITS.passwordMaxLength + 1);
   assert.equal(validateSignupInput(signup({ password: longPassword })), "Password is too long");
 });

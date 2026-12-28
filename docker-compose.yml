@@ -19,6 +19,7 @@ services:
       # Local default only; the container is not meant to be exposed with it.
       TOKEN_KEY: ${TOKEN_KEY:-local-development-only}
       CLIENT_ORIGINS: http://localhost:8080
+      TRUSTED_PROXY_HOPS: 1 # nginx
       TURN_URL: ${TURN_URL:-}
       TURN_SECRET: ${TURN_SECRET:-}
     depends_on:

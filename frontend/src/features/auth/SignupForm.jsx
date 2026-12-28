@@ -3,6 +3,8 @@ import { useFormFields } from "./useFormFields.js";
 import AuthField from "./AuthField.jsx";
 import AuthSwitchPrompt from "./AuthSwitchPrompt.jsx";
 
+const MIN_PASSWORD_LENGTH = 8; // keep in sync with backend/src/validators/inputValidators.js
+
 function SignupForm({ handleForm }) {
   const { handleSignup } = useAuth();
   const [formData, handleOnChange] = useFormFields({
@@ -56,11 +58,12 @@ function SignupForm({ handleForm }) {
         <AuthField
           id="signup-password"
           name="password"
-          label="Password"
+          label={`Password (at least ${MIN_PASSWORD_LENGTH} characters)`}
           type="password"
           value={formData.password}
           onChange={handleOnChange}
           autoComplete="new-password"
+          minLength={MIN_PASSWORD_LENGTH}
         />
         <button className="auth-submit-btn" type="submit">
           Create Account

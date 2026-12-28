@@ -1,12 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRoomStore } from "../src/socket/roomStore.js";
+import { createGuessLimiter } from "../src/utils/guessLimiter.js";
 import { registerSocketHandlers } from "../src/socket/registerSocketHandlers.js";
 
 const ACCESS = { password: "test-room", create: true };
 
 // Minimal fakes: io.to(target).emit records [targets, event, ...args].
-const createFakeServer = (recorder) => {
+const createFakeServer = (recorder, limitGuesses) => {
   const sent = [];
   const live = new Set(); // ids of connected sockets
   const io = {
@@ -25,7 +26,7 @@ const createFakeServer = (recorder) => {
       on: (event, handler) => (handlers[event] = handler),
       emit: (event, ...args) => sent.push([[id], event, ...args]),
     };
-    registerSocketHandlers(io, socket, store, recorder);
+    registerSocketHandlers(io, socket, store, recorder, limitGuesses);
     return handlers;
   };
   const crash = (id) => live.delete(id);
@@ -197,6 +198,29 @@ test("check-meeting answers without joining", async () => {
   assert.deepEqual(store.getMembers("room"), ["a"]);
   assert.deepEqual(sent, []);
   await b["check-meeting"]("room", null); // no reply function: ignored
+});
+
+test("too many wrong passwords block both checking and joining, but right ones never count", async () => {
+  const limiter = createGuessLimiter({ maxPerTarget: 2 });
+  const { sent, connect } = createFakeServer(undefined, (roomId) => limiter("ip", roomId));
+  const store = createRoomStore();
+  await connect(store, "a")["join-call"]("room", "Ann", ACCESS);
+  const b = connect(store, "b");
+  const check = async (password) => {
+    let answer;
+    await b["check-meeting"]("room", { password }, (problem) => (answer = problem));
+    return answer;
+  };
+  for (let i = 0; i < 3; i++) assert.equal(await check("test-room"), null);
+
+  assert.equal(await check("wrong"), "wrong-password");
+  await b["join-call"]("room", "Bob", { password: "wrong", create: true });
+  assert.deepEqual(sent.at(-1), [["b"], "join-rejected", "wrong-password"]);
+
+  assert.equal(await check("test-room"), "too-many-attempts");
+  await b["join-call"]("room", "Bob", { password: "test-room" });
+  assert.deepEqual(sent.at(-1), [["b"], "join-rejected", "too-many-attempts"]);
+  assert.deepEqual(store.getMembers("room"), ["a"]);
 });
 
 test("a disconnect right after a join still leaves the room", async () => {

@@ -2,7 +2,7 @@ export const LIMITS = {
   nameMaxLength: 100,
   usernameMaxLength: 50,
   emailMaxLength: 254,
-  passwordMinLength: 1,
+  passwordMinLength: 8, // keep in sync with frontend/src/features/auth/SignupForm.jsx
   passwordMaxLength: 72, // bcrypt ignores bytes beyond 72
 };
 
@@ -32,6 +32,9 @@ export const validateSignupInput = ({ name, username, email, password } = {}) =>
   if (username.includes("@")) return "Username cannot contain @";
   if (!checkLength(email, LIMITS.emailMaxLength) || !isEmail(email)) {
     return "Enter a valid email address";
+  }
+  if (password.length < LIMITS.passwordMinLength) {
+    return `Password must have at least ${LIMITS.passwordMinLength} characters`;
   }
   if (!checkLength(password, LIMITS.passwordMaxLength)) return "Password is too long";
   return null;
